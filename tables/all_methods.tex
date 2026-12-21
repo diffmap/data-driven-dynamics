@@ -1,0 +1,19 @@
+\begin{tabular}{lrrrr}
+\toprule
+model & multisine & arrow full & arrow no extrapolation & linear in its state \\
+\midrule
+GP NARX (Champneys et al.) & 0.30 & 0.60 & 0.26 & no \\
+DT SUBNET (Champneys et al.) & 0.36 & 1.40 & 0.32 & no \\
+MLP NARX & 0.55 & 2.47 & 0.52 & no \\
+Polynomial NARX (Champneys et al.) & 0.64 & 2.25 & 0.57 & no \\
+SINDy map & 0.69 & 0.75 & 0.56 & no \\
+EDMD re-lift & 0.81 & 2.08 & 0.62 & no \\
+LSTM (Champneys et al.) & 1.50 & 2.68 & 0.96 & no \\
+MLP NARX (Champneys et al.) & 2.80 & 5.18 & 2.40 & no \\
+Autoencoder Koopman & 4.61 & 10.35 & 4.35 & yes (latent) \\
+SINDy ODE (Duffing) & 5.00 & 6.27 & 3.87 & no \\
+LTI ARX (Champneys et al.) & 6.95 & 14.20 & 6.59 & yes \\
+DMDc, rank 11 & 7.01 & 14.53 & 6.63 & yes \\
+EDMD linear predictor & 7.12 & 14.98 & 6.67 & yes \\
+\bottomrule
+\end{tabular}

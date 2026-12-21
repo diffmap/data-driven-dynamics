@@ -1,0 +1,12 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+ & states & time (s) & median error & max error & max error / max |value| & max error where the bound binds \\
+\midrule
+2 states, bound: residual minimization & 2.000 & 45.944 & 7.202 & 12.041 & 2.152 & 12.041 \\
+2 states, bound: neural time iteration & 2.000 & 121.767 & 0.031 & 0.086 & 0.015 & 0.086 \\
+5 states, estimated rule: residual minimization & 5.000 & 45.718 & 2.137 & 6.094 & 1.132 & not applicable \\
+5 states, rule with phi\_pi = 1.5: residual minimization & 5.000 & 47.665 & 1.869 & 7.405 & 0.885 & not applicable \\
+5 states, estimated rule: neural time iteration & 5.000 & 98.554 & 0.033 & 0.087 & 0.016 & not applicable \\
+5 states, estimated rule: grid time iteration (16,807 nodes) & 5.000 & 12.963 & 0.000 & 0.000 & 0.000 & not applicable \\
+\bottomrule
+\end{tabular}

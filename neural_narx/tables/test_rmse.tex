@@ -1,0 +1,12 @@
+\begin{tabular}{lrrr}
+\toprule
+model & multisine & arrow full & arrow no extrapolation \\
+\midrule
+MLP NARX, H = 32 (seed 2) & 0.55 & 2.47 & 0.52 \\
+MLP NARX, H = 32, lowest of 5 seeds & 0.55 & 2.21 & 0.52 \\
+MLP NARX, H = 32, highest of 5 seeds & 0.70 & 3.27 & 0.72 \\
+MLP NARX, H = 1 (best seed, 2) & 0.59 & 2.26 & 0.54 \\
+MLP NARX (Champneys et al.) & 2.80 & 5.18 & 2.40 \\
+LSTM (Champneys et al.) & 1.50 & 2.68 & 0.96 \\
+\bottomrule
+\end{tabular}

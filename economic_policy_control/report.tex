@@ -1,0 +1,240 @@
+\documentclass[11pt]{article}
+\usepackage{../qmreport}
+
+\qmsubject{Data-driven dynamical systems}
+\qmtitle{The Central Bank as a Controller}
+\qmsubtitle{LQR, Kalman filtering, MPC, data-driven identification, and a hybrid New Keynesian model with the dual mandate, the Lucas critique, and global and neural solutions at the zero lower bound}
+
+% Wide tables of part 2, scaled to the text width.
+\newcommand{\qmwidetable}[2]{%
+  \begin{table}[!htbp]
+    \caption{#2}
+    \label{tab:#1}
+    \centering\small
+    \resizebox{\linewidth}{!}{\input{tables/#1.tex}}
+  \end{table}%
+}
+
+\begin{document}
+\qmmaketitle
+
+\begin{keyresult}[Summary]
+The LQR reproduces the optimal policy of Rudebusch and Svensson (1999) within 0.6\%, and
+it has a 36\% lower loss than the Taylor rule.
+A Kalman filter reduces the cost of a noisy output gap (2~pp of noise) from +57\% to
++14\%. At the zero lower bound, MPC gives the same path as the clipped LQR rule,
+because the model has no expectations. In a known-truth test with 250 quarters, rules
+designed on unrestricted DMDc and SINDYc fits make the true economy unstable in 41\% of
+runs,
+and rules designed on the structured model never do.
+
+
+Part~2 estimates a hybrid New Keynesian model on 1987--2007 data: inflation is about
+two-thirds forward-looking ($\gamma = 0.68$).
+Under the dual mandate, commitment is worth 10\% to 22\% of the loss. With expectations,
+rules designed on DMDc fits violate the Taylor principle.
+The risk of the zero lower bound puts the policy rate at the bound even with no shock,
+and neural time iteration (not residual minimization) reproduces the grid solution
+within 1.6\%.
+\textbf{All control results come from simulation of a published or estimated model. No policy rule was tested on the real economy.}
+\end{keyresult}
+
+\section{The problem}
+
+A central bank sets the policy rate $i$ to keep inflation $\pi$ near its target and the
+output gap $y$ near zero. The plant is the model of Rudebusch and Svensson (1999),
+estimated on US data from 1961 to 1996:
+\begin{align*}
+\pi_{t+1} &= 0.70\,\pi_t - 0.10\,\pi_{t-1} + 0.28\,\pi_{t-2} + 0.12\,\pi_{t-3} + 0.14\,y_t + \varepsilon_{t+1}, & \sigma_\varepsilon &= 1.009,\\
+y_{t+1} &= 1.16\,y_t - 0.25\,y_{t-1} - 0.10\,(\bar{\imath}_t - \bar{\pi}_t) +
+\eta_{t+1}, & \sigma_\eta &= 0.819.
+\end{align*}
+The bars are 4-quarter averages, and all variables are deviations from their means. The
+state has 9 entries:
+$X_t = [\pi_t, \pi_{t-1}, \pi_{t-2}, \pi_{t-3}, y_t, y_{t-1}, i_{t-1}, i_{t-2}, i_{t-3}]$. The loss is
+$\operatorname{Var}(\bar\pi_t) + \lambda \operatorname{Var}(y_t) + \nu \operatorname{Var}(i_t - i_{t-1})$ with $\lambda = 1$ and $\nu = 0.5$.
+
+\begin{terms}
+\term{LQR}{Linear quadratic regulator: the optimal linear rule $i_t = fX_t$ for a linear plant and a quadratic loss.}
+\term{LQG}{LQR applied to the state estimate of a Kalman filter.}
+\term{MPC}{Model predictive control: solve for the best rate path over a horizon with the constraints, apply the first rate, and repeat each quarter.}
+\term{Zero lower bound}{The policy rate cannot go below zero. With a neutral rate of 2.5\%, the bound is $-2.5$ in deviations.}
+\term{Closed-loop identification}{Estimation from data where a feedback rule sets the input. If the rule is exact, the input is a function of the state, and its effect cannot be separated.}
+\end{terms}
+
+\section{Control}
+
+\subsection{LQR}
+The goal vector $Y_t = [\bar\pi_t, y_t, i_t - i_{t-1}]$ depends on the state and the
+rate, so the LQR has a cross term. The Riccati equation gives $f$.
+For any linear rule, the discrete Lyapunov equation gives the exact covariance of the
+state.
+
+\qmtable{replication}{Our values and the published values (Rudebusch and Svensson, 1999, Tables 5.3 to 5.5).}
+
+Our optimal losses are slightly lower than the published values. No rule can have a
+lower loss than the optimal rule on the same model,
+so the difference comes from the model. The probable cause is that the published
+coefficients are rounded to 2 decimals.
+
+\qmtable{rules}{The optimal rule and 2 Taylor-type rules.}
+\qmfigure{impulse_response}{The response to a fall of 1~pp in the output gap.}
+
+\subsection{Kalman filter}
+The bank observes $\pi_t$ and $i_{t-1}$ exactly, and $y_t + w_t$ with $w_t \sim N(0,
+\sigma_m^2)$. Each loss is the mean of 100{,}000 simulated quarters.
+
+\qmfigure{lqg}{The loss against the measurement noise of the output gap.}
+\qmtable{lqg}{The losses of Figure~\ref{fig:lqg}.}
+
+\subsection{MPC and the zero lower bound}
+MPC uses a horizon of 20 quarters and the LQR value function as the terminal cost. The
+scenarios start from an output gap of $-4$ (moderate) or $-6$ (severe), with no further
+shocks.
+
+\qmtable{zlb}{The loss over 40 quarters for each scenario and policy.}
+\qmfigure{zlb}{The moderate scenario. MPC and the clipped LQR rule give the same path.}
+
+MPC and the clipped LQR rule differ by less than $10^{-6}$~pp. While the bound binds,
+both set the rate at the bound.
+After the rate leaves the bound, the bound does not bind again, so the LQR rule is
+optimal from the current state.
+The model has no expectations, so a promise of low future rates has no effect today. In
+the severe scenario,
+falling inflation raises the real rate at the bound, and the economy enters a deflation
+spiral.
+
+\section{Identification from data}
+
+The data is from FRED: inflation from the GDP chain-type price index, the output gap
+from real GDP and CBO potential GDP, and the quarterly mean of the federal funds rate.
+Structured OLS fits the 2 equations of the paper (7 coefficients). DMDc fits each
+equation on all 9 states and $i_t$ (20 coefficients).
+SINDYc adds $y_t^2$ and $y_t^3$ and uses STLSQ with a threshold of 0.1~pp.
+
+\qmtable{refit}{The published coefficients and our refit on the same sample (1961:1 to 1996:2) with current data.}
+\qmtable{nonlinear_sweep}{The coefficients of the nonlinear terms of SINDYc on 1961 to 2019, for 5 thresholds.}
+\qmtable{design_on_data}{The loss on the published plant of the optimal rule designed on each fitted model. An infinite loss means that the rule makes the plant unstable.}
+
+\section{Verification}
+
+\subsection{Known truth}
+The published model generates 250 quarters under the Taylor rule with a policy shock of
+standard deviation $\sigma_i$. Each method fits the sample.
+The optimal rule of the fitted model is evaluated on the true plant. The excess loss is
+relative to the true optimal loss (11.04).
+
+\qmtable{monte_carlo}{The fraction of unstable runs and the excess loss of the stable runs. 500 runs (100 for 5{,}000 quarters).}
+\qmfigure{monte_carlo_coefficients}{The structured estimates of $\alpha_y$ and $\beta_r$ in 500 samples of 250 quarters. The vertical line is the true value.}
+\qmtable{sindyc_rate_term}{SINDYc on 50 samples of 5{,}000 quarters: the runs that keep or remove $i_t$ in the output-gap equation.}
+
+\subsection{Out of sample}
+\qmtable{forecast}{The RMSE of forecasts for 2010 to 2019 from models fitted on 1985 to 2007. The structural models receive the actual rate path.}
+
+The mean funds rate is 5.10\% in the fit sample and 0.61\% in the test sample. The model
+reads the low rates of the 2010s as a large stimulus. This is a probable cause of the
+large output-gap errors.
+
+\subsection{Robustness}
+\qmtable{robustness}{The loss of each rule (row) on each plant (column), relative to the optimal rule of that plant.}
+
+
+\section{Part 2: a hybrid New Keynesian model}
+
+The Rudebusch--Svensson model has no expectations. Central-bank DSGE models are New
+Keynesian models with a backward-looking part (indexation and habits).
+The small version is
+\begin{align*}
+\pi_t &= \gamma E_t\pi_{t+1} + (1-\gamma)\pi_{t-1} + \kappa x_t + u_t,\\
+x_t &= \mu E_t x_{t+1} + (1-\mu)x_{t-1} - \sigma(i_t - E_t\pi_{t+1} - r^n_t),
+\end{align*}
+with PCE inflation $\pi$, the output gap $x$, and AR(1) shocks $u$ and $r^n$. The loss
+is the dual mandate $\pi_t^2 + \lambda_u\tilde u_t^2 + \nu(\Delta i_t)^2$,
+with the unemployment gap $\tilde u_t = -\omega x_t$ from Okun's law ($\omega = 0.536$).
+The balanced approach is $\lambda_u = 1$; the welfare weight of the micro-founded model
+is $\lambda_x = 4\kappa/6$.
+
+\begin{terms}
+\term{QZ (Klein 2000)}{Solves a linear model with expectations and checks that the stable solution is unique (the Blanchard--Kahn count).}
+\term{Discretion}{The bank re-optimizes each quarter (Söderlind 1999 fixed point).}
+\term{Commitment}{The bank chooses a plan once; the multipliers of the forward-looking equations become states.}
+\term{Time iteration}{Solve for today's policy functions on a grid, given tomorrow's, and repeat until they stop changing.}
+\end{terms}
+
+\subsection{Verification}
+The tests check the QZ solution against the model equations, the Taylor principle
+($\phi_\pi = 0.9$ gives no unique solution, $1.1$ does), discretion against the closed
+form of Clarida, Galí, and Gertler (1999),
+commitment against the targeting rule $\pi_t + (\lambda/\kappa)(x_t -
+(\gamma/\beta)x_{t-1}) = 0$, the QP without the bound against the commitment solution,
+both global solvers without the bound against the linear solution,
+and maximum likelihood against simulated data with known parameters.
+
+\subsection{Estimation}
+\qmtable{nk_estimates}{Maximum likelihood estimates, 1987:Q3--2007:Q4, and the estimates with $\sigma$ fixed at the value used below.}
+\qmwidetable{nk_sigma_profile}{Profile likelihood of $\sigma$. The LR test does not reject $\sigma \le 0.03$ at 5\%.}
+The data do not separate $\sigma$ from the size of the natural-rate shock. The other
+estimates are stable: $\gamma$ is between 0.68 and 0.71.
+
+\subsection{Optimal policy}
+\qmwidetable{nk_policies}{Loss and standard deviations of 5 policies under 2 mandate weights.}
+\qmfigure{nk_impulse}{Inflation after a natural-rate shock and a cost-push shock.}
+
+\subsection{The Lucas critique}
+\qmwidetable{nk_lucas}{DMDc + LQR rules against the best simple rule, as a function of the weight $w = \gamma = \mu$ on expectations.}
+\qmfigure{nk_lucas}{Median excess loss of the DMDc + LQR rule.}
+For $w \ge 0.75$, the designed rules have a long-run inflation response of about 0, so
+they violate the Taylor principle and have no unique stable solution.
+
+\subsection{The zero lower bound}
+\qmwidetable{nk_zlb_paths}{Optimal commitment after a natural-rate shock of $-13.5$ points, with and without the bound (quadratic program).}
+\qmfigure{nk_zlb_paths}{Commitment paths. The rate stays at the bound 4 quarters longer than the unconstrained rate stays below it.}
+\qmtable{nk_risk_steady_state}{Global solution under discretion with no shock today: with the risk of the bound, and with perfect foresight.}
+\qmwidetable{nk_risk_ergodic}{Long simulation (20{,}000 quarters) with and without the bound.}
+\qmwidetable{nk_risk_sensitivity}{The steady state of the risk solution for each value of $\sigma$ in the profile.}
+\qmfigure{nk_risk_policy}{Policy rate and inflation as functions of the natural-rate shock.}
+
+\subsection{Neural solvers}
+\qmwidetable{nk_neural}{Neural solvers against time iteration (2 states, with the bound) and the exact solution (5 states, no bound).}
+\qmtable{nk_explosive_roots}{The smallest explosive root of each economy. Residual minimization worked in the unit-test economy, where the root is 1.115.}
+\qmfigure{nk_neural}{Inflation under discretion with the bound: grid and neural time iteration.}
+Residual minimization does not impose the stability condition. With explosive roots this
+close to 1, an explosive solution is almost flat in the box, which is the probable cause
+of its failure.
+
+\subsection{The estimated rule at the bound}
+\qmtable{nk_rule_zlb}{Time iteration of the 5-state hybrid model with the estimated rule and the bound.}
+Both cases diverge: an accelerationist Phillips curve at the bound gives a deflation
+spiral from the deepest grid states. The US did not have one in 2009--2015.
+
+\section{Conclusions}
+\begin{itemize}
+  \item The LQR reproduces the published optimal policy, and the optimal rule is 36\% better than the Taylor rule on the published model.
+  \item The Kalman filter keeps a noisy output gap from becoming expensive.
+  \item In a backward-looking model, MPC at the zero lower bound adds nothing to the clipped LQR rule. The bound itself is costly, and a deep recession becomes a deflation spiral.
+  \item With 250 quarters, economic structure matters more than a flexible model: structured OLS gives stable rules in every run, and DMDc and SINDYc do not.
+  \item The model forecasts inflation about as well as a VAR, but the output gap much worse than a random walk after 2008.
+  \item The optimal rule is robust across the plants that we tested. The Taylor rule is robust, but it is always far from optimal.
+  \item Part 2: US inflation is about two-thirds forward-looking, but the data do not identify the effect of the rate on output.
+  \item Commitment is worth 10\% to 22\% of the loss; the best simple rule comes within 7\% to 11\%. The welfare weight gives 4 times the unemployment-gap volatility of the balanced approach.
+  \item With expectations, a rule designed on a reduced-form fit can violate the Taylor principle: the Lucas critique makes data-driven control fail, not only cost more.
+  \item The risk of the bound gives a deflation bias even with no shock; the estimated shocks make it larger than US history suggests.
+  \item Neural networks solve these models when trained by time iteration; residual minimization finds wrong solutions when the explosive roots are close to 1.
+\end{itemize}
+
+\section*{References}
+\begin{itemize}
+  \item G.~D.~Rudebusch, L.~E.~O.~Svensson, ``Policy rules for inflation targeting'', in J.~B.~Taylor (ed.), \emph{Monetary Policy Rules}, University of Chicago Press, 1999, pp.~203--262.
+  \item S.~L.~Brunton, J.~N.~Kutz, \emph{Data-Driven Science and Engineering}, Cambridge University Press, chapters on linear control theory and data-driven control.
+  \item J.~B.~Taylor, ``Discretion versus policy rules in practice'', \emph{Carnegie-Rochester Conference Series on Public Policy}, 39, 1993.
+  \item P.~Klein, ``Using the generalized Schur form to solve a multivariate linear rational expectations model'', \emph{Journal of Economic Dynamics and Control}, 24, 2000.
+  \item P.~Söderlind, ``Solution and estimation of RE macromodels with optimal policy'', \emph{European Economic Review}, 43, 1999.
+  \item R.~Clarida, J.~Galí, M.~Gertler, ``The science of monetary policy: a New Keynesian perspective'', \emph{Journal of Economic Literature}, 37, 1999.
+  \item J.~Galí, M.~Gertler, ``Inflation dynamics: a structural econometric analysis'', \emph{Journal of Monetary Economics}, 44, 1999.
+  \item J.~Lindé, ``Estimating New-Keynesian Phillips curves: a full information maximum likelihood approach'', \emph{Journal of Monetary Economics}, 52, 2005.
+  \item K.~Adam, R.~M.~Billi, ``Discretionary monetary policy and the zero lower bound on nominal interest rates'', \emph{Journal of Monetary Economics}, 54, 2007.
+  \item L.~Maliar, S.~Maliar, P.~Winant, ``Deep learning for solving dynamic economic models'', \emph{Journal of Monetary Economics}, 122, 2021.
+  \item M.~Azinovic, L.~Gaegauf, S.~Scheidegger, ``Deep equilibrium nets'', \emph{International Economic Review}, 63, 2022.
+\end{itemize}
+
+\end{document}

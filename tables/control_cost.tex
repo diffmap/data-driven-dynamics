@@ -1,0 +1,13 @@
+\begin{tabular}{lr}
+\toprule
+computation & time per call (ms) \\
+\midrule
+LQR gain (discrete Riccati equation) & 0.761 \\
+exact loss of a rule (discrete Lyapunov equation) & 0.206 \\
+Kalman gain (discrete Riccati equation) & 0.718 \\
+MPC, 1 decision (20-quarter quadratic program) & 2.772 \\
+structured OLS fit, 250 quarters & 0.523 \\
+DMDc fit, 250 quarters & 0.587 \\
+SINDYc fit, 250 quarters & 2.027 \\
+\bottomrule
+\end{tabular}

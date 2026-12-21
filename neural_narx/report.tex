@@ -1,0 +1,71 @@
+\documentclass[11pt]{article}
+\usepackage{../qmreport}
+
+\qmsubject{Data-driven dynamical systems}
+\qmtitle{A Neural Network One-Step Map}
+\qmsubtitle{An MLP NARX model of the Silverbox circuit, and how the training horizon affects free-run simulation}
+
+\begin{document}
+\qmmaketitle
+
+\begin{keyresult}[Summary]
+An MLP with a linear skip term, trained on 32-step rollouts, gives a simulation RMSE of
+0.55~mV on the multisine test and 2.47~mV on the arrow test.
+The published MLP NARX gives 2.80~mV and 5.18~mV, and the published LSTM gives 1.50~mV
+and 2.68~mV.
+The training horizon controls reliability: with one-step training, 1 of 5 seeds fails in
+simulation (161~mV), and with 32-step training, all 5 seeds are between 0.44 and
+0.56~mV.
+\end{keyresult}
+
+\section{The problem}
+
+SINDy and EDMD need a library or a dictionary that a person chooses. A neural network
+learns the nonlinear function from data (Bramburger, Chapter 5).
+The model is $y_{k+1} = Wz_k + \mathrm{MLP}(z_k)$, where $z_k$ is the normalized delay
+state (10 output lags and 10 input lags).
+The MLP has 2 hidden layers of 64 tanh units.
+
+\begin{terms}
+\term{One-step loss}{The error of 1 prediction from measured past outputs (teacher forcing).}
+\term{Rollout loss}{The mean error of $H$ predictions, where each prediction uses the earlier predictions as its output lags.}
+\term{Seed}{The random start of a network: the initial weights and the order of the training batches.}
+\end{terms}
+
+\section{Method}
+
+Training uses Adam with a learning rate of $10^{-3}$, a cosine schedule, and batches of
+256 random starts.
+The 3 horizons ($H$ = 1, 8, 32) use 20{,}000, 8{,}000, and 8{,}000 iterations. Each
+horizon has 5 seeds.
+The 5 seeds train together as one batched network with separate parameters, which is the
+same as 5 separate runs but about 5 times faster on a GPU.
+The median validation RMSE selects the horizon, and the best validation RMSE selects the
+seed.
+
+\section{Results}
+
+\qmtable{horizons}{The validation RMSE of the 5 seeds for each horizon, and the training time of the 5 seeds together.}
+\qmfigure{horizons}{The validation RMSE of each seed. The vertical axis is logarithmic.}
+\qmfigure{training_loss}{The training loss of seed 0 for each horizon.}
+
+The one-step network has the smallest training loss, because each prediction starts from
+measured data. The training loss does not show the failures in free-run simulation.
+
+\qmtable{test_rmse}{The simulation RMSE in mV on the 3 test sets. The last 2 rows are from Champneys et al.\ (2024), Table 3.}
+\qmfigure{arrow_error}{The simulation error on the arrow test set for the worst one-step seed and the selected network. The dashed line is the first sample where the output is larger than all training outputs.}
+
+\section{Conclusions}
+\begin{itemize}
+  \item The training horizon controls reliability, not typical accuracy. A one-step loss does not penalize errors that grow in simulation.
+  \item The network is the most accurate model of this project on the multisine test. Its size (2 layers of 64 units against 1 layer of at most 10 in the reference) and its linear skip term are probable causes of the difference with the published MLP NARX.
+  \item Extrapolation is the weak point: the arrow error is 4.5 times the multisine error. The SINDy map gives 0.75~mV on the arrow, because its cubic terms continue the physics.
+\end{itemize}
+
+\section*{References}
+\begin{itemize}
+  \item J.~J.~Bramburger, \emph{Data-Driven Methods for Dynamic Systems}, SIAM, 2024, Chapter 5.
+  \item M.~D.~Champneys et al., ``Baseline results for selected nonlinear system identification benchmarks'', arXiv:2405.10779, 2024.
+\end{itemize}
+
+\end{document}

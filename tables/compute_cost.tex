@@ -1,0 +1,13 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+model & multisine RMSE (mV) & fit device & fit time (s) & time per step (us) & FLOPs per step & parameters \\
+\midrule
+SINDy ODE (Duffing) & 5.000 & CPU & 0.030 & 33.676 & 272 & 5 \\
+DMDc, rank 11 & 7.006 & CPU & 0.049 & 6.652 & 40 & 200 \\
+SINDy map & 0.693 & CPU & 0.165 & 10.193 & 76 & 28 \\
+EDMD re-lift & 0.811 & CPU & 3.710 & 21.041 & 6842 & 48631 \\
+EDMD linear predictor & 7.118 & CPU & 3.710 & 9.222 & 93262 & 48631 \\
+Autoencoder Koopman & 4.609 & GPU & 376.803 & 40.764 & 16522 & 15210 \\
+MLP NARX & 0.548 & GPU & 392.712 & 57.080 & 11177 & 5590 \\
+\bottomrule
+\end{tabular}

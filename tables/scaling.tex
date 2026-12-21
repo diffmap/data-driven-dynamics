@@ -1,0 +1,18 @@
+\begin{tabular}{lrrrrrrr}
+\toprule
+experiment & theory exponent & measured (3 largest) & measured (all 5) & fit t = c0 + c1 n^a: max error (\%) & smallest time (ms) & largest time (ms) & agrees (within 0.3) \\
+\midrule
+DMDc fit (N): N samples & 1.00 & 1.24 & 1.08 & 27.56 & 1.60 & 34.25 & yes \\
+SINDy map fit (N): N samples & 1.00 & 1.28 & 0.97 & 24.05 & 10.02 & 147.95 & yes \\
+EDMD fit (M = 200) (N): N samples & 1.00 & 1.29 & 1.16 & 29.66 & 148.88 & 3,829.37 & yes \\
+DMDc fit (d): d delay coordinates & 2.00 & 1.04 & 1.57 & 62.77 & 17.20 & 1,353.23 & no \\
+SINDy STLSQ (p): p library terms & 2.00 & 1.50 & 1.48 & 26.30 & 118.82 & 6,894.01 & no \\
+EDMD fit (N = 52,049) (M): M dictionary functions & 2.00 & 1.62 & 1.37 & 20.49 & 248.27 & 7,801.91 & no \\
+EDMD linear predictor step (M): M lifted coordinates & 2.00 & 3.75 & 2.26 & 90.19 & 0.17 & 393.20 & no \\
+MLP NARX training iteration (H): H horizon & 1.00 & 1.07 & 0.97 & 10.83 & 8.28 & 113.82 & yes \\
+MLP NARX training iteration (h): h hidden width & 2.00 & 1.50 & 0.44 & 19.13 & 12.90 & 114.67 & no \\
+LQR (Riccati) (n): n states & 3.00 & 2.79 & 2.34 & 30.58 & 1.49 & 1,034.34 & yes \\
+MPC decision (T): T horizon & 1.00 & 0.93 & 0.67 & 12.91 & 2.43 & 14.52 & yes \\
+Time iteration (GPU) (g): g points per state & 2.00 & 1.89 & 1.15 & 47.10 & 54.64 & 961.63 & yes \\
+\bottomrule
+\end{tabular}

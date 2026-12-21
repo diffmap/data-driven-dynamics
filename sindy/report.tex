@@ -1,0 +1,103 @@
+\documentclass[11pt]{article}
+\usepackage{../qmreport}
+
+\qmsubject{Data-driven dynamical systems}
+\qmtitle{Sparse Identification of Nonlinear Dynamics}
+\qmsubtitle{The Duffing equation of the Silverbox circuit from data, and a sparse delay map for accurate simulation}
+
+\begin{document}
+\qmmaketitle
+
+\begin{keyresult}[Summary]
+From 11 candidate terms, continuous-time SINDy keeps the 5 terms of a Duffing
+oscillator: a natural frequency of 68.3~Hz,
+a damping ratio of 0.048, and a hardening cubic spring. This 5-term equation gives a
+simulation RMSE of 6.3~mV on the arrow test,
+and linear DMD gives 14.5~mV. SINDy for maps on the delay state keeps 28 of 41 terms and
+gives 0.69~mV (multisine) and 0.75~mV (arrow).
+The published polynomial NARX model gives 0.64~mV and 2.25~mV.
+\end{keyresult}
+
+\section{The problem}
+
+DMD fits the best linear model of the Silverbox circuit, and its error grows with
+amplitude.
+SINDy (Brunton, Proctor, and Kutz, 2016) adds nonlinear terms, but it keeps only the
+terms that the data needs.
+
+\begin{terms}
+\term{Library}{The matrix $\Theta$ of candidate terms, one column for each term.}
+\term{STLSQ}{Sequentially thresholded least squares. Set each coefficient smaller than $\lambda$ to zero, refit the other terms, and repeat 10 times.}
+\term{Standardized columns}{Each library column is divided by its standard deviation before the fit, so one threshold applies to all terms.}
+\end{terms}
+
+\section{Method}
+
+\paragraph{Continuous time} The target is $\ddot{y}$, and the library has $1$, $x$, $v$, $u$, and all products of $x$ and $v$ up to degree 3,
+with $x = y$ and $v = \dot{y}$. Central differences estimate $\dot{y}$ and $\ddot{y}$. A
+free-run simulation integrates the
+equation with RK4, with 4 steps per sample and the input linear between samples.
+
+\paragraph{Map} The target is $y_{k+1}$. The library has a constant, the 20 lags of the delay state, and the square and cube of each output lag (41 terms).
+
+\paragraph{Threshold} For each form, the threshold is the largest $\lambda$ with a validation RMSE within 10\% of the best.
+
+\section{Results}
+
+\subsection{The derivative estimate}
+
+\qmtable{stencils}{The continuous-time fit with 2 stencils for the derivatives, at the threshold 100.}
+
+The dominant oscillation has 9 samples per period. For a sine wave, the 3-point estimate
+of $\ddot{y}$ is too small by the factor
+$\operatorname{sinc}^2(\omega\Delta t/2) \approx 0.96$, so the fitted spring is too soft. The 5-point stencil has an error of order $\Delta t^4$.
+It moves the frequency from 66.8~Hz to 68.3~Hz, and it reduces the validation RMSE from
+21.8~mV to 4.8~mV.
+
+\subsection{The equation}
+
+\qmtable{ode_terms}{The terms that STLSQ keeps, with $\ddot{y}$ as the target.}
+\qmtable{duffing_parameters}{The physical parameters of the identified equation.}
+
+The method was not told that the circuit is a Duffing oscillator. The frequency and the
+damping agree with the dominant DMD mode (69.5~Hz, 0.048).
+The cubic coefficient is negative, so the spring is hardening. With harmonic balance,
+the frequency of a free oscillation
+with amplitude $A$ is $\omega(A)^2 \approx k + \tfrac34 k_3 A^2$.
+
+\qmfigure{backbone}{The backbone curve of the identified equation. The dashed line is the largest training output.}
+
+\subsection{The map}
+
+\qmfigure{map_sparsity}{The validation RMSE against the number of terms of the map. Each label is the threshold.}
+
+The selected map has 28 terms. It keeps 7 nonlinear terms: $y_k^2$, $y_{k-3}^2$, and the
+cubes of $y_k$, $y_{k-1}$, $y_{k-2}$, $y_{k-3}$, and $y_{k-5}$.
+In a prototype that added products of different lags, 12 of 13 fits diverged in
+simulation.
+
+\subsection{Test results}
+
+\qmtable{test_rmse}{The simulation RMSE in mV on the 3 test sets. The last 2 rows are from Champneys et al.\ (2024), Table 3.}
+
+\qmfigure{arrow_error}{The simulation error on the arrow test set. The dashed line is the first sample where the output is larger than all training outputs.}
+
+\section{Conclusions}
+
+\begin{itemize}
+  \item Continuous-time SINDy finds the Duffing equation. Its parameters agree with DMD.
+  \item The derivative estimate is the weak step. A 3-point stencil gives a validation RMSE 4.5 times larger than a 5-point stencil.
+  \item The map is 7 times more accurate than the equation on the multisine, but it has 28 terms with no direct physical meaning.
+  \item On the arrow, the map has 3 times less error than the published polynomial NARX. A possible cause, which this report does not test,
+        is that our library stops at the cube and the reference selects a polynomial
+        order of up to 7.
+\end{itemize}
+
+\section*{References}
+\begin{itemize}
+  \item J.~J.~Bramburger, \emph{Data-Driven Methods for Dynamic Systems}, SIAM, 2024, Chapter 3.
+  \item S.~L.~Brunton, J.~L.~Proctor, J.~N.~Kutz, ``Discovering governing equations from data by sparse identification of nonlinear dynamical systems'', \emph{PNAS}, 113(15), 2016.
+  \item M.~D.~Champneys et al., ``Baseline results for selected nonlinear system identification benchmarks'', arXiv:2405.10779, 2024.
+\end{itemize}
+
+\end{document}

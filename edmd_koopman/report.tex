@@ -1,0 +1,85 @@
+\documentclass[11pt]{article}
+\usepackage{../qmreport}
+
+\qmsubject{Data-driven dynamical systems}
+\qmtitle{Extended DMD and the Koopman Operator}
+\qmsubtitle{A linear model in lifted coordinates for the Silverbox circuit, and where it fails}
+
+\begin{document}
+\qmmaketitle
+
+\begin{keyresult}[Summary]
+EDMD with 200 Gaussian radial basis functions finds the 69.4~Hz mode of DMD and its
+second harmonic at 138.4~Hz, which a linear model of the state cannot show.
+The linear (Koopman) predictor is not better than DMD on the test sets: 7.12~mV on the
+multisine and 15.0~mV on the arrow, against 7.01~mV and 14.5~mV for DMD.
+The same model with the window lifted again at each step gives 0.81~mV and 2.08~mV, but
+it is no longer linear.
+A polynomial dictionary is not closed, and its linear predictor diverges.
+\end{keyresult}
+
+\section{The problem}
+
+The Koopman operator acts on observables, which are functions of the state. For a good
+set of observables $\psi$,
+$\psi(x_{k+1}) \approx A\psi(x_k) + Bv_k$ is linear even when the state dynamics are not.
+A model of this form is useful for control, because linear MPC can use it directly.
+Extended DMD (EDMD) fits $A$ and $B$ by least squares on a chosen dictionary $\psi$
+(Korda and Mezi\'c, 2018, for systems with inputs).
+
+\begin{terms}
+\term{Dictionary}{The list of observables $\psi$. Here $\psi(x) = [1, x, \exp(-\|x - c_j\|^2/\varepsilon^2)]$ for $N$ centers $c_j$.}
+\term{Closed dictionary}{A dictionary where the next value of each observable is a linear function of the dictionary.}
+\term{Linear predictor}{Lift the first window once, then step $\psi$ with $A$ and $B$ only.}
+\term{Re-lift}{Lift the simulated window again at each step and keep only the predicted output.}
+\end{terms}
+
+\section{Method}
+
+The state is the output window $x_k = [y_k, \dots, y_{k-9}]$ and the input is $v_k =
+[u_k, \dots, u_{k-9}]$.
+The centers come from k-means on every 5th training state. The width $\varepsilon$ is
+the median distance from the states to the centers.
+The fit is ordinary least squares with no regularization. The validation RMSE of the
+linear predictor selects $N$.
+
+\section{Results}
+
+\paragraph{Closure} With the dictionary $[1, x, x^2, x^3]$, the largest eigenvalue of $A$ has a size of 1.50.
+If $y_{k+1}$ contains $y_k^3$, then $y_{k+1}^3$ contains $y_k^9$, which is not in the
+dictionary. The linear predictor diverges.
+
+\qmfigure{center_sweep}{The validation RMSE of the 2 predictors against the number of centers. With 400 centers, both diverge.}
+\qmtable{center_sweep}{The validation RMSE in mV. $N = 0$ is DMD at full rank. A simulation that diverged has no RMSE.}
+
+\qmtable{eigenvalues}{The 8 largest modes of $A$ with 200 centers. One row for each complex pair.}
+\qmfigure[0.45\linewidth]{eigenvalues}{The eigenvalues of $A$ with 200 centers.}
+
+For an oscillation with frequency $f$, the Koopman operator also has eigenvalues at $2f,
+3f, \dots$.
+Mode 1 (138.4~Hz) is within 0.3\% of twice mode 0 (69.4~Hz).
+
+\qmtable{test_rmse}{The simulation RMSE in mV on the 3 test sets. The last 2 rows are from Champneys et al.\ (2024), Table 3.}
+\qmfigure{arrow_error}{The simulation error of the 2 predictors on the arrow test set. The dashed line is the first sample where the output is larger than all training outputs.}
+
+\section{Conclusions}
+
+\begin{itemize}
+  \item The dictionary must be closed. Polynomials are not, and their linear predictor diverges.
+  \item The lifted spectrum shows the nonlinearity as harmonics of the dominant mode.
+  \item The linear predictor gives no gain over DMD on the test sets. On validation, it equals DMD at rank 11.
+        A finite dictionary that least squares fits on one-step errors does not keep the
+        dynamics linear over thousands of steps.
+  \item The re-lift predictor is close to the published polynomial NARX, but it is a nonlinear map.
+  \item The autoencoder in the next report learns the dictionary and trains on multi-step errors.
+\end{itemize}
+
+\section*{References}
+\begin{itemize}
+  \item J.~J.~Bramburger, \emph{Data-Driven Methods for Dynamic Systems}, SIAM, 2024, Chapter 2.
+  \item M.~O.~Williams, I.~G.~Kevrekidis, C.~W.~Rowley, ``A data-driven approximation of the Koopman operator: extending dynamic mode decomposition'', \emph{J.\ Nonlinear Science}, 25, 2015.
+  \item M.~Korda, I.~Mezi\'c, ``Linear predictors for nonlinear dynamical systems: Koopman operator meets model predictive control'', \emph{Automatica}, 93, 2018.
+  \item M.~D.~Champneys et al., ``Baseline results for selected nonlinear system identification benchmarks'', arXiv:2405.10779, 2024.
+\end{itemize}
+
+\end{document}

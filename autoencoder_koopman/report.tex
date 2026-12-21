@@ -1,0 +1,73 @@
+\documentclass[11pt]{article}
+\usepackage{../qmreport}
+
+\qmsubject{Data-driven dynamical systems}
+\qmtitle{An Autoencoder Koopman Model}
+\qmsubtitle{Learned coordinates with linear dynamics and an input term for the Silverbox circuit}
+
+\begin{document}
+\qmmaketitle
+
+\begin{keyresult}[Summary]
+An autoencoder with a 32-dimensional latent state and linear latent dynamics $g_{k+1} =
+Kg_k + Bv_k$ gives a simulation RMSE of 4.61~mV on the multisine test
+and 10.35~mV on the arrow test. The EDMD linear predictor with 200 fixed RBFs gives
+7.12~mV and 15.0~mV, so the learned coordinates have 31\% to 35\% less error.
+The 3 seeds agree within 2\%. The nonlinear maps (SINDy, MLP NARX) are still 7 to 8
+times more accurate on the multisine, but they are not linear models.
+\end{keyresult}
+
+\section{The problem}
+
+The EDMD linear predictor was no better than DMD, because a person chose the dictionary
+and least squares fit only one-step errors.
+Bramburger, Chapter 6, uses autoencoders to find coordinate changes in which a nonlinear
+system becomes simple.
+Lusch, Kutz, and Brunton (2018) train an autoencoder so that the latent dynamics are
+linear. This report adds an input term:
+\[
+g_k = E(x_k), \qquad g_{k+1} = Kg_k + Bv_k, \qquad x_k \approx D(g_k).
+\]
+
+\begin{terms}
+\term{Encoder $E$, decoder $D$}{Networks with 2 hidden layers of 64 tanh units between the output window (10 lags) and the latent state ($m$ coordinates).}
+\term{Linear predictor}{Encode the first window once, then step the latent state with $K$ and $B$ only.}
+\end{terms}
+
+\section{Method}
+
+From a random start, encode the window once and step $g$ linearly for $H = 32$ steps.
+The loss is the sum of the reconstruction error,
+the prediction error of the output, and 0.1 times the linearity error $\lVert g_{k+t} -
+E(x_{k+t})\rVert^2$. Training uses Adam with a learning rate of $10^{-3}$,
+a cosine schedule, 4{,}000 iterations, and batches of 256. Each latent dimension has 3
+seeds, trained together as one batched network.
+
+\section{Results}
+
+\qmtable{latent_dimension}{The validation RMSE of the 3 seeds for each latent dimension.}
+\qmfigure{training_loss}{The 3 parts of the training loss for the selected network.}
+\qmtable{eigenvalues}{The modes of $K$ for the selected network. One row for each complex pair.}
+\qmfigure[0.45\linewidth]{eigenvalues}{The eigenvalues of $K$.}
+
+The dominant mode is at 69.4~Hz with a damping ratio of 0.047, the same as in DMD. $K$
+has no mode at the second harmonic, unlike EDMD:
+the nonlinear decoder can make harmonics from 1 mode.
+
+\qmtable{test_rmse}{The simulation RMSE in mV on the 3 test sets, with the EDMD linear predictor and DMD for comparison.}
+\qmfigure{arrow_error}{The simulation error on the arrow test set. The dashed line is the first sample where the output is larger than all training outputs.}
+
+\section{Conclusions}
+\begin{itemize}
+  \item Learned coordinates make the Koopman linear predictor useful: 31\% to 35\% less error than EDMD with fixed RBFs, with 32 coordinates instead of 211.
+  \item The result is stable across seeds and depends little on the latent dimension.
+  \item A model that stays linear over thousands of steps gives up accuracy against the nonlinear maps. In exchange, its latent dynamics are a linear plant that LQR and linear MPC can use.
+\end{itemize}
+
+\section*{References}
+\begin{itemize}
+  \item J.~J.~Bramburger, \emph{Data-Driven Methods for Dynamic Systems}, SIAM, 2024, Chapter 6.
+  \item B.~Lusch, J.~N.~Kutz, S.~L.~Brunton, ``Deep learning for universal linear embeddings of nonlinear dynamics'', \emph{Nature Communications}, 9, 2018.
+\end{itemize}
+
+\end{document}

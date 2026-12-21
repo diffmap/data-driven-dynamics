@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "data_driven_dynamics"
+version = "0.1.0"
+description = "Data-driven dynamics: DMD, SINDy, EDMD, neural NARX, deep Koopman, and economic policy control."
+requires-python = ">=3.11"
+# economic_policy_control reads FRED data with qmcore.data.storage_layers.silver_dir.
+# qmcore is the editable package in "../quantitative modeling" (conda env qmodel).
+
+# This folder is the package itself, so the package root maps to ".".
+[tool.setuptools]
+package-dir = { "data_driven_dynamics" = "." }
+packages = [
+    "data_driven_dynamics",
+    "data_driven_dynamics.autoencoder_koopman",
+    "data_driven_dynamics.dmd",
+    "data_driven_dynamics.economic_policy_control",
+    "data_driven_dynamics.edmd_koopman",
+    "data_driven_dynamics.neural_narx",
+    "data_driven_dynamics.shared",
+    "data_driven_dynamics.sindy",
+]
+
+[tool.pytest.ini_options]
+markers = ["network: tests that download data from the internet"]
+
+[tool.ruff]
+line-length = 100

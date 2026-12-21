@@ -1,0 +1,84 @@
+\documentclass[11pt]{article}
+\usepackage{../qmreport}
+
+\qmsubject{Data-driven dynamical systems}
+\qmtitle{Dynamic Mode Decomposition with Control}
+\qmsubtitle{A linear model of the Silverbox circuit from a delay embedding, and the error floor that it sets}
+
+\begin{document}
+\qmmaketitle
+
+\begin{keyresult}[Summary]
+DMD with control (DMDc) on a window of 10 past outputs and 10 past inputs gives a
+simulation RMSE of 7.01~mV on the
+multisine test and 14.5~mV on the arrow test. The published linear ARX model gives
+6.95~mV and 14.2~mV, so the two agree within 3\%.
+The eigenvalues show one dominant resonance at 69.5~Hz with a damping ratio of 0.048.
+The error is largest where the arrow
+input goes past the training amplitudes, because a linear model cannot represent the
+cubic spring.
+\end{keyresult}
+
+\section{The problem}
+
+Silverbox is an electronic circuit that implements a Duffing oscillator,
+$\ddot{x} + d\dot{x} + kx + k_3x^3 = u$. The data has the input voltage $u$ and the output voltage $y$, sampled every 1.638~ms.
+The task is to learn a model that simulates $y$ from $u$ alone.
+
+\begin{terms}
+\term{Free-run simulation}{The model receives the first 50 measured outputs. After that, it uses only the input and its own past outputs.}
+\term{Delay embedding}{A state made from a window of past measurements. Here it is $x_k = [y_k, \dots, y_{k-9}]$.}
+\term{Equation error}{The one-step error that least squares minimizes. The simulation error is the error that the test reports.}
+\end{terms}
+
+\qmfigure{data_overview}{Top: the first 2{,}000 training outputs. Bottom: the arrow test output. The dashed lines show the largest training output.}
+
+\section{Method}
+
+DMDc (Proctor, Brunton, and Kutz, 2016) fits $x_{k+1} = A x_k + B v_k$, with the input
+window $v_k = [u_k, \dots, u_{k-9}]$.
+Stack the training snapshots as $\Omega = [X; V]$ and take the SVD truncated to rank
+$p$,
+$\Omega \approx U_p \Sigma_p W_p^\top$. Then $[A \; B] = X' W_p \Sigma_p^{-1} U_p^\top$.
+The means of the training input and output are removed before the fit.
+The rank $p$ is the only choice, and the validation set (the last 20\% of the training
+record) selects it.
+
+\section{Results}
+
+\qmfigure{rank_selection}{Left: the singular values of $\Omega$. Right: the validation RMSE for each rank. The vertical line is the selected rank.}
+
+The singular values fall in 2 groups. The first 10 are above 1.7 and the last 10 are
+below 0.5.
+Rank 11 gives the lowest validation RMSE (5.82~mV). The full rank gives 7.39~mV.
+
+\qmtable{modes}{The modes of $A$ with rank 11: the size of each eigenvalue, the frequency, and the damping ratio. One row for each complex pair.}
+
+\qmfigure[0.45\linewidth]{eigenvalues}{The eigenvalues of $A$ and the unit circle.}
+
+The model has one lightly damped mode at 69.5~Hz. The other modes decay in fewer than 5
+samples.
+A linear model has one fixed resonance frequency. With a hardening spring, the true
+resonance frequency increases with amplitude,
+so this mode is an average over the training amplitudes.
+
+\qmtable{test_rmse}{The simulation RMSE in mV on the 3 test sets. The last row is from Champneys et al.\ (2024), Table 3.}
+
+\qmfigure{arrow_error}{The simulation error on the arrow test set. The dashed line is the first sample where the output is larger than all training outputs.}
+
+\section{Conclusions}
+
+\begin{itemize}
+  \item DMDc on a delay embedding is the same model class as a linear ARX model. Its test RMSE agrees with the published value within 3\%.
+  \item The eigenvalues give a physical result: a resonance at 69.5~Hz with a damping ratio of 0.048.
+  \item The error grows with amplitude. This is the error floor that the nonlinear methods must improve on.
+\end{itemize}
+
+\section*{References}
+\begin{itemize}
+  \item J.~J.~Bramburger, \emph{Data-Driven Methods for Dynamic Systems}, SIAM, 2024, Chapter 2.
+  \item J.~L.~Proctor, S.~L.~Brunton, J.~N.~Kutz, ``Dynamic mode decomposition with control'', \emph{SIAM J.\ Applied Dynamical Systems}, 15(1), 2016.
+  \item M.~D.~Champneys, G.~I.~Beintema, R.~T\'oth, M.~Schoukens, T.~J.~Rogers, ``Baseline results for selected nonlinear system identification benchmarks'', arXiv:2405.10779, 2024.
+\end{itemize}
+
+\end{document}
