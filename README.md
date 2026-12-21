@@ -7,6 +7,7 @@ _This repo contains my work with the assist of AI on implementing methods for le
 ## 1. Motivation
 
 With the advent of AI, modeling systems has shifted towards deep learning methods focused on problems that resemble the regression type
+
 $$
 x_t\longmapsto x_{t+1}.
 $$
